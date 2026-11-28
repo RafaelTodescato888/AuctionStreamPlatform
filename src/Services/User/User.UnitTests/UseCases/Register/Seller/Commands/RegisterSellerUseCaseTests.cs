@@ -8,6 +8,7 @@ using OneOf;
 using User.Application.UseCases.Register.Seller.Commands;
 using User.Domain.Dto.Register.Request;
 using User.Domain.Dto.Register.Response;
+using User.Domain.Entities;
 using User.Domain.Enums;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Register;
@@ -203,6 +204,7 @@ public class RegisterSellerUseCaseTests
     {
         var request = CreateValidRequest();
         var userId = Guid.NewGuid();
+        var userResponse = new ResponseUserCreationDTO(userId, ERole.SELLER, EUserStatus.REVIEW_PENDING);
         var sellerApplicationId = Guid.NewGuid();
 
         _usersProfileRepositoryMock
@@ -210,7 +212,7 @@ public class RegisterSellerUseCaseTests
                 request,
                 ERole.SELLER,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(userId);
+            .ReturnsAsync(userResponse);
 
         _sellersApplicationRepositoryMock
             .Setup(x => x.CreateAsync(
@@ -257,7 +259,7 @@ public class RegisterSellerUseCaseTests
                 request,
                 ERole.SELLER,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid?)null);
+            .ReturnsAsync((ResponseUserCreationDTO?)null);
 
         var result = await _useCase.RegisterAsync(request);
 
@@ -302,13 +304,15 @@ public class RegisterSellerUseCaseTests
     {
         var request = CreateValidRequest();
         var cancellationToken = new CancellationTokenSource().Token;
+        var userId = Guid.CreateVersion7();
+        var userResponse = new ResponseUserCreationDTO(userId, ERole.SELLER, EUserStatus.REVIEW_PENDING);
 
         _usersProfileRepositoryMock
             .Setup(x => x.CreateAsync(
                 request,
                 ERole.SELLER,
                 cancellationToken))
-            .ReturnsAsync(Guid.NewGuid());
+            .ReturnsAsync(userResponse);
 
         _sellersApplicationRepositoryMock
             .Setup(x => x.CreateAsync(

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using User.Domain.Constants.Configuration;
 using User.Domain.Dto.Profile.Response;
 using User.Domain.Dto.Register.Request;
+using User.Domain.Dto.Register.Response;
 using User.Domain.Dto.Update.Request;
 using User.Domain.Entities;
 using User.Domain.Enums;
@@ -18,7 +19,7 @@ internal sealed class UsersProfileRepository(
     ICachingService cachingService,
     IOptions<TokenGenerationConfig> options) : BaseRepository<UsersProfile>(context), IUsersProfileRepository
 {
-    public async Task<Guid?> CreateAsync(RequestRegisterUserDTO request, ERole role = ERole.BIDDER, CancellationToken cancellationToken = default)
+    public async Task<ResponseUserCreationDTO?> CreateAsync(RequestRegisterUserDTO request, ERole role = ERole.BIDDER, CancellationToken cancellationToken = default)
     {
         var userProfile = UsersProfile.Create(request, role);
 
@@ -26,7 +27,7 @@ internal sealed class UsersProfileRepository(
 
         await context.SaveChangesAsync(cancellationToken);
 
-        return userProfile?.UserId;
+        return userProfile != null ? new ResponseUserCreationDTO(userProfile.UserId, userProfile.User.Role, userProfile.User.Status) : null;
     }
 
     public Task<bool> ExistsByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)

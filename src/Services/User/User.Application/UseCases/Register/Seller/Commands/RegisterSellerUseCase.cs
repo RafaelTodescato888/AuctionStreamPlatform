@@ -43,15 +43,15 @@ internal sealed class RegisterSellerUseCase(
 
         try
         {
-            var userId = await unitOfWork.UsersProfileRepository.CreateAsync(request, ERole.SELLER, cancellationToken);
-            if (!userId.HasValue)
+            var userResponse = await unitOfWork.UsersProfileRepository.CreateAsync(request, ERole.SELLER, cancellationToken);
+            if (userResponse == null)
             {
                 var error = new DatabaseError();
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to create user profile, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
                 return error;
             }
 
-            var sellerApplicationId = await unitOfWork.SellersApplicationRepository.CreateAsync(userId.Value, cancellationToken);
+            var sellerApplicationId = await unitOfWork.SellersApplicationRepository.CreateAsync(userResponse.Id, cancellationToken);
             if (!sellerApplicationId.HasValue)
             {
                 var error = new DatabaseError();
@@ -60,7 +60,7 @@ internal sealed class RegisterSellerUseCase(
             }
 
             var producerRequest = new RequestSellerCreationProducerDTO(
-                userId.Value,
+                userResponse.Id,
                 sellerApplicationId.Value,
                 DateTime.UtcNow,
                 request.Name,
@@ -79,7 +79,7 @@ internal sealed class RegisterSellerUseCase(
             stopwatch.Stop();
 
             var elapsedMilliseconds = stopwatch.ElapsedMilliseconds;
-            logger.LogInformation("Executed [{ClassName}] on [{ServiceName}] Created seller successfully for user ID {UserId} in {ElapsedMilliseconds} ms", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, userId.Value, elapsedMilliseconds);
+            logger.LogInformation("Executed [{ClassName}] on [{ServiceName}] Created seller successfully for user ID {UserId} in {ElapsedMilliseconds} ms", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, userResponse.Id, elapsedMilliseconds);
 
             return true;
         }

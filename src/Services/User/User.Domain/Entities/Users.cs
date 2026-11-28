@@ -43,6 +43,11 @@ public class Users : BaseEntity
         Status = EUserStatus.TEMPORARILY_BLOCKED;
     }
 
+    public void Activate()
+    {
+        Status = EUserStatus.ACTIVE;
+    }
+
     public void ResetLoginAttemps()
     {
         FailedLoginAttempts = 0;

@@ -7,6 +7,7 @@ using Moq;
 using OneOf;
 using User.Application.UseCases.Profile.Queries;
 using User.Application.UseCases.Register.Bidder.Commands;
+using User.Domain.Dto.Login.Request;
 using User.Domain.Dto.Register.Request;
 using User.Domain.Dto.Register.Response;
 using User.Domain.Enums;
@@ -15,6 +16,7 @@ using User.Domain.Errors.Register;
 using User.Domain.Interfaces.Kafka.Producers.Register;
 using User.Domain.Interfaces.Repositories.User;
 using User.Domain.Interfaces.Repositories.UserProfile;
+using User.Domain.Interfaces.Services.Authentication.Login;
 using User.Domain.Interfaces.Services.Authentication.Register;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Register.Verification.Commands;
@@ -30,6 +32,7 @@ public class RegisterBidderUseCaseTests
 
     private readonly Mock<IUsersRepository> _userRepositoryMock = new();
     private readonly Mock<IUsersProfileRepository> _usersProfileRepositoryMock = new();
+    private readonly Mock<IGenerateTokenService> _generateTokenService = new();
     private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly ILogger<RegisterBidderUseCase> _logger = NullLogger<RegisterBidderUseCase>.Instance;
 
@@ -60,11 +63,16 @@ public class RegisterBidderUseCaseTests
             .Setup(x => x.GenerateHash(It.IsAny<string>()))
             .Returns("hashed-password");
 
+        _generateTokenService
+            .Setup(x => x.GenerateToken(It.IsAny<RequestGenerateTokenDTO>()))
+            .Returns(It.IsAny<string>());
+
         _useCase = new RegisterBidderUseCase(
             _unitOfWorkMock.Object,
             _passwordHashServiceMock.Object,
             _generateUserVerificationMock.Object,
             _registerBidderProducerMock.Object,
+            _generateTokenService.Object,
             _logger
         );
     }
@@ -191,9 +199,10 @@ public class RegisterBidderUseCaseTests
     {
         var request = CreateValidRequest();
         var userId = Guid.NewGuid();
+        var userResponse = new ResponseUserCreationDTO(userId, ERole.BIDDER, EUserStatus.ACTIVATION_PENDING);
         var verification = CreateVerificationResponse(userId);
 
-        SetupSuccessfulRegistration(request, userId, verification);
+        SetupSuccessfulRegistration(request, userResponse, verification);
 
         var result = await _useCase.RegisterAsync(request);
 
@@ -223,6 +232,7 @@ public class RegisterBidderUseCaseTests
             x => x.ProduceAsync(
                 verification,
                 request.Email,
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
 
@@ -245,7 +255,7 @@ public class RegisterBidderUseCaseTests
                 request,
                 ERole.BIDDER,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid?)null);
+            .ReturnsAsync((ResponseUserCreationDTO?)null);
 
         var result = await _useCase.RegisterAsync(request);
 
@@ -261,6 +271,7 @@ public class RegisterBidderUseCaseTests
         _registerBidderProducerMock.Verify(
             x => x.ProduceAsync(
                 It.IsAny<ResponseGenerateUserVerificationDTO>(),
+                It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
@@ -279,13 +290,14 @@ public class RegisterBidderUseCaseTests
     {
         var request = CreateValidRequest();
         var userId = Guid.NewGuid();
+        var userResponse = new ResponseUserCreationDTO(userId, ERole.BIDDER, EUserStatus.ACTIVATION_PENDING);
 
         _usersProfileRepositoryMock
             .Setup(x => x.CreateAsync(
                 request,
                 ERole.BIDDER,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(userId);
+            .ReturnsAsync(userResponse);
 
         _generateUserVerificationMock
             .Setup(x => x.GenerateUserVerificationAsync(
@@ -302,6 +314,7 @@ public class RegisterBidderUseCaseTests
         _registerBidderProducerMock.Verify(
             x => x.ProduceAsync(
                 It.IsAny<ResponseGenerateUserVerificationDTO>(),
+                It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
@@ -320,6 +333,7 @@ public class RegisterBidderUseCaseTests
     {
         var request = CreateValidRequest();
         var userId = Guid.NewGuid();
+        var userResponse = new ResponseUserCreationDTO(userId, ERole.BIDDER, EUserStatus.ACTIVATION_PENDING);
         var verification = CreateVerificationResponse(userId);
 
         _usersProfileRepositoryMock
@@ -327,7 +341,7 @@ public class RegisterBidderUseCaseTests
                 request,
                 ERole.BIDDER,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(userId);
+            .ReturnsAsync(userResponse);
 
         _generateUserVerificationMock
             .Setup(x => x.GenerateUserVerificationAsync(
@@ -340,6 +354,7 @@ public class RegisterBidderUseCaseTests
             .Setup(x => x.ProduceAsync(
                 verification,
                 request.Email,
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((OneOf<bool, BaseError>)new DatabaseError());
 
@@ -364,9 +379,10 @@ public class RegisterBidderUseCaseTests
         var cancellationToken = new CancellationTokenSource().Token;
 
         var userId = Guid.NewGuid();
+        var userResponse = new ResponseUserCreationDTO(userId, ERole.BIDDER, EUserStatus.ACTIVATION_PENDING);
         var verification = CreateVerificationResponse(userId);
 
-        SetupSuccessfulRegistration(request, userId, verification);
+        SetupSuccessfulRegistration(request, userResponse, verification);
 
         await _useCase.RegisterAsync(request, cancellationToken);
 
@@ -398,6 +414,7 @@ public class RegisterBidderUseCaseTests
             x => x.ProduceAsync(
                 verification,
                 request.Email,
+                It.IsAny<string>(),
                 cancellationToken),
             Times.Once);
 
@@ -412,7 +429,7 @@ public class RegisterBidderUseCaseTests
 
     private void SetupSuccessfulRegistration(
         RequestRegisterUserDTO request,
-        Guid userId,
+        ResponseUserCreationDTO userCreationDTO,
         ResponseGenerateUserVerificationDTO verification)
     {
         _usersProfileRepositoryMock
@@ -420,11 +437,11 @@ public class RegisterBidderUseCaseTests
                 request,
                 ERole.BIDDER,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(userId);
+            .ReturnsAsync(userCreationDTO);
 
         _generateUserVerificationMock
             .Setup(x => x.GenerateUserVerificationAsync(
-                userId,
+                userCreationDTO.Id,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((OneOf<ResponseGenerateUserVerificationDTO, BaseError>)
                 verification);
@@ -433,6 +450,7 @@ public class RegisterBidderUseCaseTests
             .Setup(x => x.ProduceAsync(
                 verification,
                 request.Email,
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((OneOf<bool, BaseError>)true);
     }

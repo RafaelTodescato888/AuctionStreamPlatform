@@ -67,6 +67,21 @@ internal static class UserRouteExtensions
                         { "PathPattern", "profile/{**catch-all}"}
                     }
                 ]
+            },
+            new RouteConfig
+            {
+                RouteId = "user-account",
+                ClusterId = "user-cluster",
+                Match = new RouteMatch
+                {
+                    Path = "/api/users/account/{**catch-all}",
+                    Methods = ["PATCH"]
+                },
+                Transforms = [
+                    new Dictionary<string, string> {
+                        { "PathPattern", "account/{**catch-all}"}
+                    }
+                ]
             }
         ]);
 

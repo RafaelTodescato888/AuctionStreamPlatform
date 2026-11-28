@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using User.Application.Extensions.UseCases.Account;
 using User.Application.Extensions.UseCases.Login;
 using User.Application.Extensions.UseCases.Profile;
 using User.Application.Extensions.UseCases.Register;
@@ -13,6 +14,7 @@ public static class UseCaseExtensions
         return services.AddRegisterUseCases()
             .AddLoginUseCases()
             .AddProfileUseCases()
-            .AddUpdateUseCases();
+            .AddUpdateUseCases()
+            .AddAccountUseCases();
     }
 }
