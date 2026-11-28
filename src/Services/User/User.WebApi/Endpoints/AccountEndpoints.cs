@@ -29,6 +29,7 @@ internal static class AccountEndpoints
             .Produces<BaseError>(StatusCodes.Status400BadRequest)
             .Produces<BaseError>(StatusCodes.Status403Forbidden)
             .Produces<BaseError>(StatusCodes.Status404NotFound)
+            .Produces<BaseError>(StatusCodes.Status423Locked)
             .Produces<BaseError>(StatusCodes.Status500InternalServerError);
 
         return endpoints;
