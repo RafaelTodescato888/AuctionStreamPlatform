@@ -31,6 +31,7 @@ services:
       - AdminCredentialsConfig__Document=${AdminCredentialsConfig__Document}
       - AdminCredentialsConfig__Password=${AdminCredentialsConfig__Password}
       - LoginAttemptsConfig__MaxFailedLoginAttempts=${LoginAttemptsConfig__MaxFailedLoginAttempts}
+      - UserVerificationsConfig__MaxEmailConfirmationAttempts=${UserVerificationsConfig__MaxEmailConfirmationAttempts}
       - Kafka__Consumer__Config__BootstrapServers=kafka:9092
       - Kafka__Producer__Config__BootstrapServers=kafka:9092
       - Kafka__Consumer__Config__AllowAutoCreateTopics=true

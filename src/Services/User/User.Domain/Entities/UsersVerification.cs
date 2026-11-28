@@ -47,5 +47,10 @@ public class UsersVerification : BaseEntity
     {
         UsedAt = DateTime.UtcNow;
     }
+
+    public void IncrementAttempts()
+    {
+        Attempts++;
+    }
     #endregion
 }

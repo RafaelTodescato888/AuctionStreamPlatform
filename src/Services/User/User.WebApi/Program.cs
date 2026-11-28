@@ -15,6 +15,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<TokenGenerationConfig>(builder.Configuration.GetSection(nameof(TokenGenerationConfig)));
 builder.Services.Configure<AdminCredentialsConfig>(builder.Configuration.GetSection(nameof(AdminCredentialsConfig)));
 builder.Services.Configure<LoginAttemptsConfig>(builder.Configuration.GetSection(nameof(LoginAttemptsConfig)));
+builder.Services.Configure<UserVerificationsConfig>(builder.Configuration.GetSection(nameof(UserVerificationsConfig)));
 
 builder.Services.AddOpenApi();
 

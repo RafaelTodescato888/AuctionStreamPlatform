@@ -7,6 +7,7 @@ internal static class ConfigureEndpointsExtensions
     internal static IEndpointRouteBuilder MapEndpoints(this IEndpointRouteBuilder endpoints)
     {
         return endpoints.MapAuthenticationEndpoints()
-            .MapUserProfileEndpoints();
+            .MapUserProfileEndpoints()
+            .MapAccountEndpoints();
     }
 }

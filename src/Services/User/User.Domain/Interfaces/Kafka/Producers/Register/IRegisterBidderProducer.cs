@@ -9,5 +9,6 @@ public interface IRegisterBidderProducer
     Task<OneOf<bool, BaseError>> ProduceAsync(
         ResponseGenerateUserVerificationDTO request,
         string email,
+        string token,
         CancellationToken cancellationToken = default);
 }

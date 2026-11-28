@@ -6,11 +6,14 @@ using OneOf;
 using System.Diagnostics;
 using User.Application.UseCases.Register.Seller.Commands;
 using User.Domain.Constants.Service;
+using User.Domain.Dto.Login.Request;
 using User.Domain.Dto.Register.Request;
+using User.Domain.Enums;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Register;
 using User.Domain.Helpers;
 using User.Domain.Interfaces.Kafka.Producers.Register;
+using User.Domain.Interfaces.Services.Authentication.Login;
 using User.Domain.Interfaces.Services.Authentication.Register;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Register.Bidder.Commands;
@@ -23,6 +26,7 @@ internal sealed class RegisterBidderUseCase(
     IPasswordHashService passwordHashService,
     IGenerateUserVerificationUseCase generateUserVerificationUseCase,
     IRegisterBidderProducer registerBidderProducer,
+    IGenerateTokenService generateTokenService,
     ILogger<RegisterBidderUseCase> logger
 ) : IRegisterBidderUseCase
 {
@@ -45,22 +49,27 @@ internal sealed class RegisterBidderUseCase(
 
         try
         {
-            var userId = await unitOfWork.UsersProfileRepository.CreateAsync(request, cancellationToken: cancellationToken);
-            if (!userId.HasValue)
+            var userCreationResponse = await unitOfWork.UsersProfileRepository.CreateAsync(request, cancellationToken: cancellationToken);
+            if (userCreationResponse == null)
             {
                 var error = new DatabaseError();
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to create user profile, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
                 return new DatabaseError();
             }
 
-            var verificationResult = await generateUserVerificationUseCase.GenerateUserVerificationAsync(userId.Value, cancellationToken);
+            var verificationResult = await generateUserVerificationUseCase.GenerateUserVerificationAsync(userCreationResponse.Id, cancellationToken);
             if (verificationResult.IsError())
             {
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to generate user code verification, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, verificationResult.GetError().HttpErrorCode);
                 return verificationResult.GetError();
             }
 
-            var producerResult = await registerBidderProducer.ProduceAsync(verificationResult.GetValue(), request.Email, cancellationToken);
+            var producerResult = await registerBidderProducer.ProduceAsync(
+                verificationResult.GetValue(),
+                request.Email,
+                generateTokenService.GenerateToken(new RequestGenerateTokenDTO(userCreationResponse.Id, request.Name, userCreationResponse.Role, userCreationResponse.Status)),
+                cancellationToken);
+
             if (producerResult.IsError())
             {
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to produce bidder creation message, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, producerResult.GetError().HttpErrorCode);
@@ -73,7 +82,7 @@ internal sealed class RegisterBidderUseCase(
             stopwatch.Stop();
 
             var elapsedMilliseconds = stopwatch.ElapsedMilliseconds;
-            logger.LogInformation("Executed [{ClassName}] on [{ServiceName}] Created bidder successfully for user ID {UserId} in {ElapsedMilliseconds} ms", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, userId.Value, elapsedMilliseconds);
+            logger.LogInformation("Executed [{ClassName}] on [{ServiceName}] Created bidder successfully for user ID {UserId} in {ElapsedMilliseconds} ms", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, userCreationResponse.Id, elapsedMilliseconds);
 
             return true;
         }

@@ -12,12 +12,12 @@ public class RegisterBidderProducer(
 ) : IRegisterBidderProducer
 {
     public async Task<OneOf<bool, BaseError>> ProduceAsync(
-        ResponseGenerateUserVerificationDTO request, string email, CancellationToken cancellationToken = default)
+        ResponseGenerateUserVerificationDTO request, string email, string token, CancellationToken cancellationToken = default)
     {
         var envelope = new BidderUserCreatedEnvelope
         {
             Key = Guid.NewGuid().ToString(),
-            Value = new(request.UserId, email, request.VerificationType, request.Code, request.ExpiresAt)
+            Value = new(request.UserId, email, request.VerificationType, request.Code, token, request.ExpiresAt)
         };
 
         await producer.ProduceAsync(envelope, cancellationToken);

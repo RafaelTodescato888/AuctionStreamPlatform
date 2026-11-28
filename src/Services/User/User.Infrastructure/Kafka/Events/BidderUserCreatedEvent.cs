@@ -7,4 +7,5 @@ public record BidderUserCreatedEvent(
     string Email,
     EVerificationType VerificationType,
     string Code,
+    string Token,
     DateTime ExpiresAt);
