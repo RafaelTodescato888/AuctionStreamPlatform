@@ -72,4 +72,21 @@ internal sealed class UsersRepository(UserContext context) : BaseRepository<User
 
         return true;
     }
+
+    public async Task<bool> InactivateUserAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user == null) return false;
+
+        user.Inactive();
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
+    public Task<bool> ExistsByIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return AnyAsync(u => u.Id == userId, cancellationToken);
+    }
 }

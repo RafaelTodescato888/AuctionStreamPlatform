@@ -48,6 +48,11 @@ public class Users : BaseEntity
         Status = EUserStatus.ACTIVE;
     }
 
+    public void Inactive()
+    {
+        Status = EUserStatus.INACTIVE;
+    }
+
     public void ResetLoginAttemps()
     {
         FailedLoginAttempts = 0;
