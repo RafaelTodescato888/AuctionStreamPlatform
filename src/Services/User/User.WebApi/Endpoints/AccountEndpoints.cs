@@ -34,7 +34,7 @@ internal static class AccountEndpoints
             .Produces<BaseError>(StatusCodes.Status500InternalServerError);
 
         root.MapPatch("seller/review", async (
-            [FromServices] IReviewSellerApplcationUseCase useCase,
+            [FromServices] IReviewSellerApplicationUseCase useCase,
             [FromBody] RequestSellerVerificationDTO body,
             CancellationToken cancellationToken = default
         ) =>

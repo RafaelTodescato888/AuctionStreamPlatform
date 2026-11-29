@@ -16,11 +16,11 @@ using User.Domain.Interfaces.UseCase.Account.Commands;
 
 namespace User.Application.UseCases.Account.Commands;
 
-public class ReviewSellerApplcationUseCase(
-    ILogger<ReviewSellerApplcationUseCase> logger,
+public class ReviewSellerApplicationUseCase(
+    ILogger<ReviewSellerApplicationUseCase> logger,
     IUnitOfWork unitOfWork,
     IHttpContextAccessor httpContextAccessor
-) : IReviewSellerApplcationUseCase
+) : IReviewSellerApplicationUseCase
 {
     public async Task<OneOf<bool, BaseError>> ReviewAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default)
     {
@@ -45,7 +45,7 @@ public class ReviewSellerApplcationUseCase(
             var error = new UserIsNotAuthorizedError();
 
             logger.LogWarning("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
-                nameof(ReviewSellerApplcationUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
             return error;
         }
 

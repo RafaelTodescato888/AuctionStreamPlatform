@@ -4,7 +4,7 @@ using User.Domain.Dto.Account.Request;
 
 namespace User.Domain.Interfaces.UseCase.Account.Commands;
 
-public interface IReviewSellerApplcationUseCase
+public interface IReviewSellerApplicationUseCase
 {
     Task<OneOf<bool, BaseError>> ReviewAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default);
 }
