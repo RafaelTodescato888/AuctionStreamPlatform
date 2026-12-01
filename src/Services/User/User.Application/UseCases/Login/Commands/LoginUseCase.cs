@@ -53,6 +53,7 @@ internal sealed class LoginUseCase(
         if (!await unitOfWork.UsersSessionRepository.UpsertAsync(refreshTokenInformations, userToLoginInformations.Id, cancellationToken))
         {
             var error = new DatabaseError();
+
             logger.LogInformation("Executing [{ClassName}] on [{ServiceName}] failed during Session Generation, ErrorCode {ErrorCode}",
                 nameof(LoginUseCase),
                 ServiceNameConstants.Name,
@@ -91,20 +92,42 @@ internal sealed class LoginUseCase(
     {
         var userToLogin = await unitOfWork.UserRepository.GetUserByCredentialsAsync(content, cancellationToken);
         if (userToLogin == null)
-            return new UserOrPasswordIsIncorrectError();
+        {
+            var error = new UserOrPasswordIsIncorrectError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] User or password is incorrect for email {Email}, ErrorCode: {ErrorCode}",
+                nameof(LoginUseCase), ServiceNameConstants.Name, content.Email, error.HttpErrorCode);
+
+            return error;
+        }
 
         if (UserConstants.BlockedUserStatuses.Contains(userToLogin.User.Status))
-            return new UserIsBannedError();
+        {
+            var error = new UserIsBannedError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] User is banned for email {Email}, ErrorCode: {ErrorCode}",
+                nameof(LoginUseCase), ServiceNameConstants.Name, content.Email, error.HttpErrorCode);
+
+            return error;
+        }
 
         if (UserConstants.ByRevisionUserStatuses.Contains(userToLogin.User.Status))
-            return new UserIsOnRevisionError();
+        {
+            var error = new UserIsOnRevisionError();
+            logger.LogError("[{ClassName}] on [{ServiceName}] User is on revision for email {Email}, ErrorCode: {ErrorCode}",
+                nameof(LoginUseCase), ServiceNameConstants.Name, content.Email, error.HttpErrorCode);
+
+            return error;
+        }
 
         if (userToLogin.HashPassword != content.Password)
         {
-            return await loginWrongPasswordUseCase.IncrementFailedLoginAttemptsOrBlockUserAsync(
-                userToLogin.User.Id,
-                userToLogin.FailedLoginAttempts,
-                cancellationToken);
+            var error = await loginWrongPasswordUseCase.IncrementFailedLoginAttemptsOrBlockUserAsync(userToLogin.User.Id, userToLogin.FailedLoginAttempts, cancellationToken);
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] User or password is incorrect for email {Email}, ErrorCode: {ErrorCode}",
+                nameof(LoginUseCase), ServiceNameConstants.Name, content.Email, error.HttpErrorCode);
+
+            return error;
         }
 
         return userToLogin.User;

@@ -32,7 +32,7 @@ internal sealed class GetUserProfileUseCase(
         {
             var error = new UserIsNotAuthorizedError();
 
-            logger.LogWarning("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+            logger.LogError("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
             return error;
         }
 
@@ -41,15 +41,28 @@ internal sealed class GetUserProfileUseCase(
         {
             var error = new UserNotFoundError();
 
-            logger.LogWarning("[{ClassName}] on [{ServiceName}] User with ID {UserId} not found, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
+            logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} not found, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
+
             return error;
         }
 
         if (UserConstants.BlockedUserStatuses.Contains(user.Status))
-            return new UserIsBannedError();
+        {
+            var error = new UserIsBannedError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} is banned, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
+
+            return error;
+        }
 
         if (UserConstants.ByRevisionUserStatuses.Contains(user.Status))
-            return new UserIsOnRevisionError();
+        {
+            var error = new UserIsOnRevisionError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} is on revision, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
+
+            return error;
+        }
 
         stopwatch.Stop();
         

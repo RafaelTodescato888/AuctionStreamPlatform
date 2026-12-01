@@ -1,8 +1,11 @@
 ﻿using CrossCutting.Errors.Base;
+using CrossCutting.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OneOf;
+using System.Diagnostics;
+using User.Application.UseCases.Profile.Queries;
 using User.Domain.Constants.Configuration;
 using User.Domain.Constants.Service;
 using User.Domain.Dto.Account.Request;
@@ -26,20 +29,27 @@ public class ActivateBidderAccountUseCase(
 {
     public async Task<OneOf<bool, BaseError>> ActivateAsync(string code, CancellationToken cancellationToken = default)
     {
+        var stopwatch = new Stopwatch();
+        stopwatch.Start();
+        logger.LogInformation("[{ClassName}] on [{ServiceName}] Activation requested using code: {Code}", nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, code);
         var userId = SessionHelper.GetUserId(httpContextAccessor.HttpContext);
 
         if (!userId.HasValue)
         {
             var error = new UserIsNotAuthorizedError();
 
-            logger.LogWarning("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
+            logger.LogError("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
                 nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
             return error;
         }
 
         if (string.IsNullOrWhiteSpace(code))
         {
-            return new CodeCanNotBeEmpty();
+            var error = new CodeCanNotBeEmpty();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Code can not be empty, ErrorCode: {ErrorCode}",
+                nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+            return error;
         }
 
         var userVerificationRequest = new RequestUserVerificationDTO(
@@ -53,31 +63,64 @@ public class ActivateBidderAccountUseCase(
         if (userVerificationValidationError != null)
             return userVerificationValidationError;
 
-        return await ActivateUserAsync(userId.Value, userVerification!.Id, cancellationToken);
+        var activationResult = await ActivateUserAsync(userId.Value, userVerification!.Id, cancellationToken);
+
+        if (activationResult.IsError())
+        {
+            return activationResult.GetError();
+        }
+
+        stopwatch.Stop();
+
+        var elapsedMilliseconds = stopwatch.ElapsedMilliseconds;
+
+        logger.LogInformation("[{ClassName}] on [{ServiceName}] Activation bidder account completed successfully for user ID {UserId} in {ElapsedMilliseconds} ms", nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, userId.Value, elapsedMilliseconds);
+
+        return activationResult.GetValue();
     }
 
     private async Task<BaseError?> ValidateAsync(ResponseUserVerificationDTO? userVerification, string code, CancellationToken cancellationToken)
     {
         if (userVerification == null)
         {
-            return new UserNotFoundError();
+            var error = new UserNotFoundError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] User not found, ErrorCode: {ErrorCode}",
+                nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+
+            return error;
         }
 
         if (userVerification.ExpiresAt <= DateTime.UtcNow)
         {
-            return new CodeExpiredError();
+            var error = new CodeExpiredError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Code expired, ErrorCode: {ErrorCode}",
+                nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+
+            return error;
         }
 
         if (userVerification.Code != code)
         {
             if (userVerification.Attempts >= options.Value.MaxEmailConfirmationAttempts - 1)
             {
-                return new AccountActivationMaxAttemptsReached();
+                var error = new AccountActivationMaxAttemptsReached();
+
+                logger.LogError("[{ClassName}] on [{ServiceName}] Max attempts reached, ErrorCode: {ErrorCode}",
+                    nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+
+                return error;
             }
 
             if (!await unitOfWork.UsersVerificationRepository.IncrementAttemptsAsync(userVerification.Id, cancellationToken))
             {
-                return new DatabaseError();
+                var error = new DatabaseError();
+
+                logger.LogError("[{ClassName}] on [{ServiceName}] Failed to increment attempts, ErrorCode: {ErrorCode}",
+                    nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+
+                return error;
             }
 
             return new CodeIsInvalidError();
@@ -92,11 +135,20 @@ public class ActivateBidderAccountUseCase(
 
         if (!await unitOfWork.UsersVerificationRepository.MarkAsUsedAsync(userVerificationId, cancellationToken))
         {
+            var error = new DatabaseError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Failed to mark verification as used, ErrorCode: {ErrorCode}",
+                nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+
             return new DatabaseError();
         }
 
         if (!await unitOfWork.UserRepository.ActivateUserAsync(userId, cancellationToken))
         {
+            var error = new DatabaseError();
+            logger.LogError("[{ClassName}] on [{ServiceName}] Failed to activate user, ErrorCode: {ErrorCode}",
+                nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
+
             return new DatabaseError();
         }
 

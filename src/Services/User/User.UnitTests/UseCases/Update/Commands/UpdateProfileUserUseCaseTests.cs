@@ -1,6 +1,8 @@
 ﻿using System.Security.Claims;
 using CrossCutting.Errors.Base;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OneOf;
 using User.Application.UseCases.Update.Commands;
@@ -17,6 +19,7 @@ public class UpdateProfileUserUseCaseTests
     private readonly Mock<IHttpContextAccessor> _httpContextAccessorMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<IUsersProfileRepository> _usersProfileRepositoryMock = new();
+    private readonly ILogger<UpdateProfileUserUseCase> _logger = NullLogger<UpdateProfileUserUseCase>.Instance;
 
     private readonly UpdateProfileUserUseCase _useCase;
 
@@ -28,7 +31,8 @@ public class UpdateProfileUserUseCaseTests
 
         _useCase = new UpdateProfileUserUseCase(
             _httpContextAccessorMock.Object,
-            _unitOfWorkMock.Object
+            _unitOfWorkMock.Object,
+            _logger
         );
     }
 

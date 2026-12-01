@@ -18,4 +18,8 @@ public static class UserConstants
         EUserStatus.REVIEW_PENDING,
         EUserStatus.ACTIVATION_PENDING
     ];
+
+    public static readonly int MaxNameLength = 50;
+
+    public static readonly int MaxBioLength = 150;
 }
