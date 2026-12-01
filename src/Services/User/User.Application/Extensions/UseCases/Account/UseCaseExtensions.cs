@@ -9,6 +9,7 @@ public static class UseCaseExtensions
     public static IServiceCollection AddAccountUseCases(this IServiceCollection services)
     {
         services.AddTransient<IActivateBidderAccountUseCase, ActivateBidderAccountUseCase>();
+        services.AddTransient<IReviewSellerApplicationUseCase, ReviewSellerApplicationUseCase>();
 
         return services;
     }

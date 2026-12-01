@@ -1,4 +1,5 @@
-﻿using Yarp.ReverseProxy.Configuration;
+﻿using Gateway.WebApi.Constants;
+using Yarp.ReverseProxy.Configuration;
 
 namespace Gateway.WebApi.Extensions.ReverseProxy.Service.User.Routes;
 
@@ -61,7 +62,7 @@ internal static class UserRouteExtensions
                     Path = "/api/users/profile/{**catch-all}",
                     Methods = ["GET", "PATCH"]
                 },
-                AuthorizationPolicy = "RequireLoggedInUserCheck",
+                AuthorizationPolicy = AuthorizationConstants.Policies.RequireLoggedInUserCheck,
                 Transforms = [
                     new Dictionary<string, string> {
                         { "PathPattern", "profile/{**catch-all}"}
@@ -70,19 +71,36 @@ internal static class UserRouteExtensions
             },
             new RouteConfig
             {
-                RouteId = "user-account",
+                RouteId = "user-account-bidder-activate",
                 ClusterId = "user-cluster",
                 Match = new RouteMatch
                 {
-                    Path = "/api/users/account/{**catch-all}",
+                    Path = "/api/users/account/bidder/activate",
                     Methods = ["PATCH"]
                 },
+                AuthorizationPolicy = AuthorizationConstants.Policies.RequireLoggedInUserCheck,
                 Transforms = [
                     new Dictionary<string, string> {
-                        { "PathPattern", "account/{**catch-all}"}
+                        { "PathPattern", "account/bidder/activate"}
                     }
                 ]
-            }
+            },
+            new RouteConfig
+            {
+                RouteId = "user-account-seller-review",
+                ClusterId = "user-cluster",
+                Match = new RouteMatch
+                {
+                    Path = "/api/users/account/seller/review",
+                    Methods = ["PATCH"]
+                },
+                AuthorizationPolicy = AuthorizationConstants.Policies.RequireAdminRoleCheck,
+                Transforms = [
+                    new Dictionary<string, string> {
+                        { "PathPattern", "account/seller/review"}
+                    }
+                ]
+            },
         ]);
 
         return routes;

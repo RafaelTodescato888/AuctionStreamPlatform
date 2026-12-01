@@ -1,5 +1,6 @@
 ﻿using CrossCutting.Entities;
 using System.ComponentModel.DataAnnotations.Schema;
+using User.Domain.Dto.Account.Request;
 using User.Domain.Enums;
 
 namespace User.Domain.Entities;
@@ -30,6 +31,14 @@ public class SellersApplication : BaseEntity
             Status = ESellerApplicationStatus.PENDING,
             SubmittedAt = DateTime.UtcNow
         };
+    }
+
+    public void Review(RequestSellerVerificationDTO request)
+    {
+        ReviewComment = request.Comments;
+        Status = request.Status;
+        ReviewedBy = request.ReviewedBy;
+        ReviewedAt = DateTime.UtcNow;
     }
     #endregion
 }
