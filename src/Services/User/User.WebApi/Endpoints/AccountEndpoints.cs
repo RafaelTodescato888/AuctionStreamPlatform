@@ -39,13 +39,18 @@ internal static class AccountEndpoints
             CancellationToken cancellationToken = default
         ) =>
         {
-            var result = await useCase.ReviewAsync(body, cancellationToken);
+            var result = await useCase.ExecuteAsync(body, cancellationToken);
 
             return result.Match(
                 activated => Results.Ok(activated),
                 error => Results.Json(error, statusCode: error.HttpErrorCode)
             );
-        });
+        })
+            .Produces<bool>(StatusCodes.Status200OK)
+            .Produces<BaseError>(StatusCodes.Status400BadRequest)
+            .Produces<BaseError>(StatusCodes.Status403Forbidden)
+            .Produces<BaseError>(StatusCodes.Status404NotFound)
+            .Produces<BaseError>(StatusCodes.Status500InternalServerError);
 
         return endpoints;
     }

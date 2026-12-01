@@ -6,5 +6,5 @@ namespace User.Domain.Interfaces.UseCase.Account.Commands;
 
 public interface IReviewSellerApplicationUseCase
 {
-    Task<OneOf<bool, BaseError>> ReviewAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default);
+    Task<OneOf<bool, BaseError>> ExecuteAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default);
 }

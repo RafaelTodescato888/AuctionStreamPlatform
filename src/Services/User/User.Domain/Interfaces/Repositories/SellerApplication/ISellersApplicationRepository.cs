@@ -9,5 +9,5 @@ public interface ISellersApplicationRepository : IBaseRepository<SellersApplicat
 {
     Task<ESellerApplicationStatus?> GetStatusByIdAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<Guid?> CreateAsync(Guid userId, CancellationToken cancellationToken = default);
-    Task<bool> ReviewAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default);
+    Task<Guid?> ReviewReturningUserIdAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default);
 }

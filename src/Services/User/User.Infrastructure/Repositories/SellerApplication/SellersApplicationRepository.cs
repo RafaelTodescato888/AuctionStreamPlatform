@@ -29,17 +29,17 @@ internal sealed class SellersApplicationRepository(UserContext context) :
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<bool> ReviewAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default)
+    public async Task<Guid?> ReviewReturningUserIdAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default)
     {
         var sellerApplication = await FirstOrDefaultAsync(sa => sa.Id == request.Id, cancellationToken);
 
         if (sellerApplication == null)
-            return false;
+            return null;
 
         sellerApplication.Review(request);
 
         await context.SaveChangesAsync(cancellationToken);
 
-        return true;
+        return sellerApplication.UserId;
     }
 }

@@ -6,7 +6,6 @@ namespace User.Domain.Dto.Account.Request;
 public class RequestSellerVerificationDTO
 {
     public Guid Id { get; set; }
-    public Guid UserId { get; set; }
     public ESellerApplicationStatus Status { get; set; }
     public string? Comments { get; set; }
 

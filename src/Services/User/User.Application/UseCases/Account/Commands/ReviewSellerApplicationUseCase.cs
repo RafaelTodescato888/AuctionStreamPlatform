@@ -22,7 +22,7 @@ public class ReviewSellerApplicationUseCase(
     IHttpContextAccessor httpContextAccessor
 ) : IReviewSellerApplicationUseCase
 {
-    public async Task<OneOf<bool, BaseError>> ReviewAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default)
+    public async Task<OneOf<bool, BaseError>> ExecuteAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken = default)
     {
         var userId = SessionHelper.GetUserId(httpContextAccessor.HttpContext);
 
@@ -30,7 +30,7 @@ public class ReviewSellerApplicationUseCase(
         if (validationError != null)
             return validationError;
 
-        return await ReviewAsync(request, userId, cancellationToken);
+        return await ReviewAsync(request, cancellationToken);
     }
 
     private async Task<BaseError?> ValidateAsync(RequestSellerVerificationDTO request, Guid? userId, CancellationToken cancellationToken)
@@ -71,23 +71,24 @@ public class ReviewSellerApplicationUseCase(
         return null;
     }
 
-    private async Task<OneOf<bool, BaseError>> ReviewAsync(RequestSellerVerificationDTO request, Guid? userId, CancellationToken cancellationToken)
+    private async Task<OneOf<bool, BaseError>> ReviewAsync(RequestSellerVerificationDTO request, CancellationToken cancellationToken)
     {
         using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        if (!await unitOfWork.SellersApplicationRepository.ReviewAsync(request, cancellationToken))
+        var userId = await unitOfWork.SellersApplicationRepository.ReviewReturningUserIdAsync(request, cancellationToken);
+        if (!userId.HasValue)
         {
             return new DatabaseError();
         }
 
         if(request.Status == ESellerApplicationStatus.APPROVED &&
-            !await unitOfWork.UserRepository.ActivateUserAsync(request.UserId, cancellationToken))
+            !await unitOfWork.UserRepository.ActivateUserAsync(userId.Value, cancellationToken))
         {
             return new DatabaseError();
         }
 
         if (request.Status == ESellerApplicationStatus.REJECTED &&
-            !await unitOfWork.UserRepository.InactivateUserAsync(request.UserId, cancellationToken))
+            !await unitOfWork.UserRepository.InactivateUserAsync(userId.Value, cancellationToken))
         {
             return new DatabaseError();
         }
