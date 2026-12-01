@@ -1,6 +1,5 @@
 ﻿using CrossCutting.Errors.Base;
 using Microsoft.AspNetCore.Mvc;
-using System.Net;
 using User.Domain.Dto.Account.Request;
 using User.Domain.Interfaces.UseCase.Account.Commands;
 
