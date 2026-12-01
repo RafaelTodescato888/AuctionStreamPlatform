@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using OneOf;
-using System.Reflection.Metadata.Ecma335;
 using User.Domain.Constants.BusinessDomain;
 using User.Domain.Constants.Service;
 using User.Domain.Dto.Account.Request;
@@ -37,21 +36,31 @@ public class ReviewSellerApplicationUseCase(
     {
         if (!SellerApplicationConstants.Allowed_Status_To_Review.Contains(request.Status))
         {
-            return new SellerApplicationStatusNotAllowedError();
+            var error = new SellerApplicationStatusNotAllowedError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Selected status {Status} is not allowed for review, ErrorCode: {ErrorCode}",
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, request.Status, error.HttpErrorCode);
+
+            return error;
         }
 
         if (!userId.HasValue)
         {
             var error = new UserIsNotAuthorizedError();
 
-            logger.LogWarning("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
+            logger.LogError("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
                 nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
             return error;
         }
 
         if (!await unitOfWork.UserRepository.ExistsByIdAsync(userId.Value, cancellationToken))
         {
-            return new UserNotFoundError();
+            var error = new UserNotFoundError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} not found, ErrorCode: {ErrorCode}",
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
+
+            return error;
         }
 
         request.SetRevisorUserId(userId.Value);
@@ -60,12 +69,22 @@ public class ReviewSellerApplicationUseCase(
 
         if (!currentSellerApplicationStatus.HasValue)
         {
-            return new SellerApplicationNotFoundError();
+            var error = new SellerApplicationNotFoundError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Seller application with ID {Id} not found, ErrorCode: {ErrorCode}",
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, request.Id, error.HttpErrorCode);
+
+            return error;
         }
 
         if (SellerApplicationConstants.Allowed_Status_To_Review.Contains(currentSellerApplicationStatus.Value))
         {
-            return new SellerApplicationAlreadyReviewedError();
+            var error = new SellerApplicationAlreadyReviewedError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Seller application with ID {Id} has already been reviewed, ErrorCode: {ErrorCode}",
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, request.Id, error.HttpErrorCode);
+
+            return error;
         }
 
         return null;
@@ -78,19 +97,34 @@ public class ReviewSellerApplicationUseCase(
         var userId = await unitOfWork.SellersApplicationRepository.ReviewReturningUserIdAsync(request, cancellationToken);
         if (!userId.HasValue)
         {
-            return new DatabaseError();
+            var error = new DatabaseError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Failed to review seller application for ID {Id}, ErrorCode: {ErrorCode}",
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, request.Id, error.HttpErrorCode);
+
+            return error;
         }
 
         if(request.Status == ESellerApplicationStatus.APPROVED &&
             !await unitOfWork.UserRepository.ActivateUserAsync(userId.Value, cancellationToken))
         {
-            return new DatabaseError();
+            var error = new DatabaseError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Failed to activate user with ID {UserId}, ErrorCode: {ErrorCode}",
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
+
+            return error;
         }
 
         if (request.Status == ESellerApplicationStatus.REJECTED &&
             !await unitOfWork.UserRepository.InactivateUserAsync(userId.Value, cancellationToken))
         {
-            return new DatabaseError();
+            var error = new DatabaseError();
+
+            logger.LogError("[{ClassName}] on [{ServiceName}] Failed to inactivate user with ID {UserId}, ErrorCode: {ErrorCode}",
+                nameof(ReviewSellerApplicationUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
+
+            return error;
         }
 
         await transaction.CommitAsync(cancellationToken);
