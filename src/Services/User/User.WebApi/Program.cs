@@ -25,9 +25,17 @@ builder.Services.AddAuthorization();
 
 builder.Services
     .ConfigureInfrastructure(builder.Configuration)
-    .ConfigureRateLimiters()
-    .AddObservability(builder.Configuration, builder.Host, ServiceNameConstants.Name)
-    .AddJsonStringEnumConverter()
+    .ConfigureRateLimiters();
+
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddObservability(
+        builder.Configuration,
+        builder.Host,
+        ServiceNameConstants.Name);
+}
+
+builder.Services.AddJsonStringEnumConverter()
     .AddServices()
     .AddUseCases();
 
@@ -39,7 +47,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.Services.ConfigureMigrations();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.Services.ConfigureMigrations();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -49,3 +60,5 @@ app.UseRateLimiter();
 app.MapEndpoints();
 
 app.Run();
+
+public partial class Program { }
