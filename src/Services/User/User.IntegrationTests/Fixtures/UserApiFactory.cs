@@ -7,9 +7,11 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using User.Domain.Interfaces.Kafka.Producers.Register;
 using User.Infrastructure.Context;
-using User.IntegrationTests.Authentication;
 using User.Infrastructure.Seeds;
+using User.IntegrationTests.Authentication;
+using User.IntegrationTests.Fakes;
 
 namespace User.IntegrationTests.Fixtures;
 
@@ -57,6 +59,12 @@ public sealed class UserApiFactory(string connectionString)
 
             services.RemoveAll<IDistributedCache>();
             services.AddDistributedMemoryCache();
+
+            services.RemoveAll<IRegisterBidderProducer>();
+            services.AddSingleton<IRegisterBidderProducer, FakeRegisterBidderProducer>();
+
+            services.RemoveAll<IRegisterSellerProducer>();
+            services.AddSingleton<IRegisterSellerProducer, FakeRegisterSellerProducer>();
 
             services
                 .AddAuthentication(options =>

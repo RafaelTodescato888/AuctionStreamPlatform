@@ -29,6 +29,12 @@ internal sealed class LoginUseCase(
         var stopwatch = new Stopwatch();
         stopwatch.Start();
         logger.LogInformation("Executing [{ClassName}] on [{ServiceName}] User {Email} is trying to login", nameof(LoginUseCase), ServiceNameConstants.Name, content.Email);
+
+        var errorValidation = Validate(content);
+
+        if (errorValidation != null)
+            return errorValidation;
+
         var hashPassword = passwordHashService.GenerateHash(content.Password);
         content.HashPassword(hashPassword);
 
@@ -131,5 +137,30 @@ internal sealed class LoginUseCase(
         }
 
         return userToLogin.User;
+    }
+
+    private BaseError? Validate(RequestUserLoginDTO content)
+    {
+        if (string.IsNullOrWhiteSpace(content.Email))
+        {
+            var error = new UserEmailIsRequiredError();
+
+            logger.LogWarning("[{ClassName}] on [{ServiceName}] Email is required for email {Email}, ErrorCode: {ErrorCode}",
+                nameof(LoginUseCase), ServiceNameConstants.Name, content.Email, error.HttpErrorCode);
+
+            return error;
+        }
+
+        if (string.IsNullOrWhiteSpace(content.Password))
+        {
+            var error = new UserPasswordIsRequiredError();
+
+            logger.LogWarning("[{ClassName}] on [{ServiceName}] Password is required for email {Email}, ErrorCode: {ErrorCode}",
+                nameof(LoginUseCase), ServiceNameConstants.Name, content.Email, error.HttpErrorCode);
+
+            return error;
+        }
+
+        return null;
     }
 }
