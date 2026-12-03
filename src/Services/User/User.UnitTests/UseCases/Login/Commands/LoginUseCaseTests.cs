@@ -14,6 +14,7 @@ using User.Domain.Interfaces.Repositories.User;
 using User.Domain.Interfaces.Repositories.UserSession;
 using User.Domain.Interfaces.Services.Authentication.Login;
 using User.Domain.Interfaces.Services.Authentication.Register;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Login.Commands;
 
@@ -26,6 +27,7 @@ public class LoginUseCaseTests
     private readonly Mock<IGenerateTokenService> _generateTokenServiceMock;
     private readonly Mock<ILoginWrongPasswordUseCase> _loginWrongPasswordUseCaseMock;
     private readonly Mock<IDbContextTransaction> _transactionMock = new();
+    private readonly Mock<IMetricsService> _metricsServiceMock;
     private readonly ILogger<LoginUseCase> _logger;
 
     private readonly LoginUseCase _useCase;
@@ -36,12 +38,14 @@ public class LoginUseCaseTests
         _passwordHashServiceMock = new Mock<IPasswordHashService>();
         _generateTokenServiceMock = new Mock<IGenerateTokenService>();
         _loginWrongPasswordUseCaseMock = new Mock<ILoginWrongPasswordUseCase>();
+        _metricsServiceMock = new Mock<IMetricsService>();
         _logger = NullLogger<LoginUseCase>.Instance;
         _unitOfWorkMock
             .Setup(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(_transactionMock.Object);
 
         _useCase = new LoginUseCase(
+            _metricsServiceMock.Object,
             _unitOfWorkMock.Object,
             _passwordHashServiceMock.Object,
             _generateTokenServiceMock.Object,

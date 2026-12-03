@@ -9,6 +9,7 @@ using User.Domain.Enums;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Common.Authentication;
 using User.Domain.Interfaces.Repositories.UserProfile;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 
 namespace User.UnitTests.UseCases.Profile.Queries;
@@ -19,6 +20,7 @@ public class GetUserProfileUseCaseTests
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly ILogger<GetUserProfileUseCase> _logger;
     private readonly Mock<IUsersProfileRepository> _usersProfileRepositoryMock;
+    private readonly Mock<IMetricsService> _metricsServiceMock;
 
     private readonly GetUserProfileUseCase _useCase;
 
@@ -28,12 +30,14 @@ public class GetUserProfileUseCaseTests
         _unitOfWorkMock = new Mock<IUnitOfWork>();
         _logger = NullLogger<GetUserProfileUseCase>.Instance;
         _usersProfileRepositoryMock = new Mock<IUsersProfileRepository>();
+        _metricsServiceMock = new Mock<IMetricsService>();
 
         _unitOfWorkMock
             .SetupGet(u => u.UsersProfileRepository)
             .Returns(_usersProfileRepositoryMock.Object);
 
         _useCase = new GetUserProfileUseCase(
+            _metricsServiceMock.Object,
             _httpContextAccessorMock.Object,
             _unitOfWorkMock.Object,
             _logger

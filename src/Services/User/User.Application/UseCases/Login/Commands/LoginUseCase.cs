@@ -8,15 +8,18 @@ using User.Domain.Constants.BusinessDomain;
 using User.Domain.Constants.Service;
 using User.Domain.Dto.Login.Request;
 using User.Domain.Dto.Login.Response;
+using User.Domain.Enums;
 using User.Domain.Errors.Login;
 using User.Domain.Interfaces.Services.Authentication.Login;
 using User.Domain.Interfaces.Services.Authentication.Register;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Login.Commands;
 
 namespace User.Application.UseCases.Login.Commands;
 
 internal sealed class LoginUseCase(
+    IMetricsService metricsService,
     IUnitOfWork unitOfWork,
     IPasswordHashService passwordHashService,
     IGenerateTokenService generateTokenService,
@@ -41,6 +44,7 @@ internal sealed class LoginUseCase(
         var userToLogin = await GetUserByCredentials(content, cancellationToken);
         if (userToLogin.IsError())
         {
+            metricsService.RecordTotalLogin(EMetricsStatus.ERROR);
             logger.LogInformation("Executing [{ClassName}] on [{ServiceName}] Failed validation: {ValidationError} for user {Email}, ErrorCode {ErrorCode}",
                 nameof(LoginUseCase),
                 ServiceNameConstants.Name,
@@ -58,6 +62,7 @@ internal sealed class LoginUseCase(
 
         if (!await unitOfWork.UsersSessionRepository.UpsertAsync(refreshTokenInformations, userToLoginInformations.Id, cancellationToken))
         {
+            metricsService.RecordTotalLogin(EMetricsStatus.ERROR);
             var error = new DatabaseError();
 
             logger.LogInformation("Executing [{ClassName}] on [{ServiceName}] failed during Session Generation, ErrorCode {ErrorCode}",
@@ -70,6 +75,7 @@ internal sealed class LoginUseCase(
 
         if (!await unitOfWork.UserRepository.ResetLoginAttemptsAsync(userToLoginInformations.Id, cancellationToken))
         {
+            metricsService.RecordTotalLogin(EMetricsStatus.ERROR);
             var error = new DatabaseError();
             logger.LogInformation("Executing [{ClassName}] on [{ServiceName}] failed during login attempts reset, ErrorCode {ErrorCode}",
                 nameof(LoginUseCase),
@@ -80,6 +86,9 @@ internal sealed class LoginUseCase(
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        metricsService.RecordTotalLogin(EMetricsStatus.SUCCESS);
+
         stopwatch.Stop();
         var elapsedMilliseconds = stopwatch.ElapsedMilliseconds;
 
@@ -143,6 +152,7 @@ internal sealed class LoginUseCase(
     {
         if (string.IsNullOrWhiteSpace(content.Email))
         {
+            metricsService.RecordTotalLogin(EMetricsStatus.ERROR);
             var error = new UserEmailIsRequiredError();
 
             logger.LogWarning("[{ClassName}] on [{ServiceName}] Email is required for email {Email}, ErrorCode: {ErrorCode}",
@@ -153,6 +163,7 @@ internal sealed class LoginUseCase(
 
         if (string.IsNullOrWhiteSpace(content.Password))
         {
+            metricsService.RecordTotalLogin(EMetricsStatus.ERROR);
             var error = new UserPasswordIsRequiredError();
 
             logger.LogWarning("[{ClassName}] on [{ServiceName}] Password is required for email {Email}, ErrorCode: {ErrorCode}",

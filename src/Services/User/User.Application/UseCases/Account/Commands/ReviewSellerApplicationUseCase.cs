@@ -10,12 +10,14 @@ using User.Domain.Errors.Account.Review;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Common.Authentication;
 using User.Domain.Helpers;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Account.Commands;
 
 namespace User.Application.UseCases.Account.Commands;
 
 public class ReviewSellerApplicationUseCase(
+    IMetricsService metricsService,
     ILogger<ReviewSellerApplicationUseCase> logger,
     IUnitOfWork unitOfWork,
     IHttpContextAccessor httpContextAccessor
@@ -36,6 +38,7 @@ public class ReviewSellerApplicationUseCase(
     {
         if (!SellerApplicationConstants.Allowed_Status_To_Review.Contains(request.Status))
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new SellerApplicationStatusNotAllowedError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Selected status {Status} is not allowed for review, ErrorCode: {ErrorCode}",
@@ -46,6 +49,7 @@ public class ReviewSellerApplicationUseCase(
 
         if (!userId.HasValue)
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new UserIsNotAuthorizedError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
@@ -55,6 +59,7 @@ public class ReviewSellerApplicationUseCase(
 
         if (!await unitOfWork.UserRepository.ExistsByIdAsync(userId.Value, cancellationToken))
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new UserNotFoundError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} not found, ErrorCode: {ErrorCode}",
@@ -69,6 +74,7 @@ public class ReviewSellerApplicationUseCase(
 
         if (!currentSellerApplicationStatus.HasValue)
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new SellerApplicationNotFoundError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Seller application with ID {Id} not found, ErrorCode: {ErrorCode}",
@@ -79,6 +85,7 @@ public class ReviewSellerApplicationUseCase(
 
         if (SellerApplicationConstants.Allowed_Status_To_Review.Contains(currentSellerApplicationStatus.Value))
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new SellerApplicationAlreadyReviewedError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Seller application with ID {Id} has already been reviewed, ErrorCode: {ErrorCode}",
@@ -97,6 +104,7 @@ public class ReviewSellerApplicationUseCase(
         var userId = await unitOfWork.SellersApplicationRepository.ReviewReturningUserIdAsync(request, cancellationToken);
         if (!userId.HasValue)
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new DatabaseError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Failed to review seller application for ID {Id}, ErrorCode: {ErrorCode}",
@@ -108,6 +116,7 @@ public class ReviewSellerApplicationUseCase(
         if(request.Status == ESellerApplicationStatus.APPROVED &&
             !await unitOfWork.UserRepository.ActivateUserAsync(userId.Value, cancellationToken))
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new DatabaseError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Failed to activate user with ID {UserId}, ErrorCode: {ErrorCode}",
@@ -119,6 +128,7 @@ public class ReviewSellerApplicationUseCase(
         if (request.Status == ESellerApplicationStatus.REJECTED &&
             !await unitOfWork.UserRepository.InactivateUserAsync(userId.Value, cancellationToken))
         {
+            metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.ERROR);
             var error = new DatabaseError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Failed to inactivate user with ID {UserId}, ErrorCode: {ErrorCode}",
@@ -128,6 +138,8 @@ public class ReviewSellerApplicationUseCase(
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        metricsService.RecordTotalSellerApplicationReview(request.Status, EMetricsStatus.SUCCESS);
 
         return true;
     }

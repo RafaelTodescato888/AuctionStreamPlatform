@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using User.Domain.Interfaces.Kafka.Producers.Register;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Infrastructure.Context;
 using User.Infrastructure.Seeds;
 using User.IntegrationTests.Authentication;
@@ -65,6 +66,9 @@ public sealed class UserApiFactory(string connectionString)
 
             services.RemoveAll<IRegisterSellerProducer>();
             services.AddSingleton<IRegisterSellerProducer, FakeRegisterSellerProducer>();
+
+            services.RemoveAll<IMetricsService>();
+            services.AddSingleton<IMetricsService, MetricsTestFake>();
 
             services
                 .AddAuthentication(options =>

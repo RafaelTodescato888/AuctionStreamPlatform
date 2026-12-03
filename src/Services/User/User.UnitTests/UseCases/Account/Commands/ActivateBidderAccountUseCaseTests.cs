@@ -15,6 +15,7 @@ using User.Domain.Interfaces.Repositories.UserVerification;
 using User.Domain.Interfaces.UoW;
 using User.Application.UseCases.Account.Commands;
 using User.Domain.Dto.Account.Request;
+using User.Domain.Interfaces.Services.Metrics;
 
 namespace User.UnitTests.UseCases.Account.Commands;
 
@@ -25,6 +26,7 @@ public sealed class ActivateBidderAccountUseCaseTests
     private readonly Mock<IUsersVerificationRepository> _verificationRepositoryMock = new();
     private readonly Mock<IUsersRepository> _userRepositoryMock = new();
     private readonly Mock<IDbContextTransaction> _transactionMock = new();
+    private readonly Mock<IMetricsService> _metricsServiceMock = new();
 
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _verificationId = Guid.NewGuid();
@@ -58,6 +60,7 @@ public sealed class ActivateBidderAccountUseCaseTests
             .Returns(Task.CompletedTask);
 
         _sut = new ActivateBidderAccountUseCase(
+            _metricsServiceMock.Object,
             _httpContextAccessorMock.Object,
             NullLogger<ActivateBidderAccountUseCase>.Instance,
             _unitOfWorkMock.Object,

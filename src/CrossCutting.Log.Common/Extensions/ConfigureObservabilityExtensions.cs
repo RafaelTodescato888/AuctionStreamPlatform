@@ -56,6 +56,10 @@ public static class ConfigureObservabilityExtensions
             .WithMetrics(metrics =>
             {
                 metrics
+                .SetResourceBuilder(
+                    ResourceBuilder.CreateDefault()
+                        .AddService(serviceName))
+                    .AddMeter(serviceName)
                     .AddAspNetCoreInstrumentation()
                     .AddRuntimeInstrumentation()
                     .AddPrometheusExporter();

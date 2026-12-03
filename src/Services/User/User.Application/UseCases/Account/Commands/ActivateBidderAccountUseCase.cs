@@ -15,12 +15,14 @@ using User.Domain.Errors.Account.Activation;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Common.Authentication;
 using User.Domain.Helpers;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Account.Commands;
 
 namespace User.Application.UseCases.Account.Commands;
 
 public class ActivateBidderAccountUseCase(
+    IMetricsService metricsService,
     IHttpContextAccessor httpContextAccessor,
     ILogger<ActivateBidderAccountUseCase> logger,
     IUnitOfWork unitOfWork,
@@ -36,6 +38,8 @@ public class ActivateBidderAccountUseCase(
 
         if (!userId.HasValue)
         {
+            metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
             var error = new UserIsNotAuthorizedError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
@@ -45,6 +49,8 @@ public class ActivateBidderAccountUseCase(
 
         if (string.IsNullOrWhiteSpace(code))
         {
+            metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
             var error = new CodeCanNotBeEmpty();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Code can not be empty, ErrorCode: {ErrorCode}",
@@ -83,6 +89,8 @@ public class ActivateBidderAccountUseCase(
     {
         if (userVerification == null)
         {
+            metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
             var error = new UserNotFoundError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User not found, ErrorCode: {ErrorCode}",
@@ -93,6 +101,8 @@ public class ActivateBidderAccountUseCase(
 
         if (userVerification.ExpiresAt <= DateTime.UtcNow)
         {
+            metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
             var error = new CodeExpiredError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Code expired, ErrorCode: {ErrorCode}",
@@ -105,6 +115,8 @@ public class ActivateBidderAccountUseCase(
         {
             if (userVerification.Attempts >= options.Value.MaxEmailConfirmationAttempts - 1)
             {
+                metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
                 var error = new AccountActivationMaxAttemptsReached();
 
                 logger.LogError("[{ClassName}] on [{ServiceName}] Max attempts reached, ErrorCode: {ErrorCode}",
@@ -115,6 +127,8 @@ public class ActivateBidderAccountUseCase(
 
             if (!await unitOfWork.UsersVerificationRepository.IncrementAttemptsAsync(userVerification.Id, cancellationToken))
             {
+                metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
                 var error = new DatabaseError();
 
                 logger.LogError("[{ClassName}] on [{ServiceName}] Failed to increment attempts, ErrorCode: {ErrorCode}",
@@ -135,6 +149,8 @@ public class ActivateBidderAccountUseCase(
 
         if (!await unitOfWork.UsersVerificationRepository.MarkAsUsedAsync(userVerificationId, cancellationToken))
         {
+            metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
             var error = new DatabaseError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Failed to mark verification as used, ErrorCode: {ErrorCode}",
@@ -145,6 +161,8 @@ public class ActivateBidderAccountUseCase(
 
         if (!await unitOfWork.UserRepository.ActivateUserAsync(userId, cancellationToken))
         {
+            metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.ERROR);
+
             var error = new DatabaseError();
             logger.LogError("[{ClassName}] on [{ServiceName}] Failed to activate user, ErrorCode: {ErrorCode}",
                 nameof(ActivateBidderAccountUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
@@ -153,6 +171,8 @@ public class ActivateBidderAccountUseCase(
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        metricsService.RecordTotalActivation(ERole.BIDDER, EMetricsStatus.SUCCESS);
 
         return true;
     }
