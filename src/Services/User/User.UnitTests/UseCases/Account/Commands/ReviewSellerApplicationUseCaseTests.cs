@@ -14,6 +14,7 @@ using User.Domain.Errors.Common;
 using User.Domain.Errors.Common.Authentication;
 using User.Domain.Interfaces.Repositories.SellerApplication;
 using User.Domain.Interfaces.Repositories.User;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 
 namespace User.UnitTests.UseCases.Account.Commands;
@@ -24,6 +25,7 @@ public class ReviewSellerApplicationUseCaseTests
     private readonly Mock<IUsersRepository> _usersRepository;
     private readonly Mock<ISellersApplicationRepository> _sellersApplicationRepository;
     private readonly Mock<IDbContextTransaction> _transaction;
+    private readonly Mock<IMetricsService> _metricsService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     private readonly ReviewSellerApplicationUseCase _sut;
@@ -38,6 +40,7 @@ public class ReviewSellerApplicationUseCaseTests
         _usersRepository = new Mock<IUsersRepository>();
         _sellersApplicationRepository = new Mock<ISellersApplicationRepository>();
         _transaction = new Mock<IDbContextTransaction>();
+        _metricsService = new Mock<IMetricsService>();
 
         _httpContextAccessor = new HttpContextAccessor();
 
@@ -58,6 +61,7 @@ public class ReviewSellerApplicationUseCaseTests
             .Returns(Task.CompletedTask);
 
         _sut = new ReviewSellerApplicationUseCase(
+            _metricsService.Object,
             NullLogger<ReviewSellerApplicationUseCase>.Instance,
             _unitOfWork.Object,
             _httpContextAccessor);

@@ -6,15 +6,18 @@ using System.Diagnostics;
 using User.Domain.Constants.BusinessDomain;
 using User.Domain.Constants.Service;
 using User.Domain.Dto.Update.Request;
+using User.Domain.Enums;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Common.Authentication;
 using User.Domain.Helpers;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Update.Commands;
 
 namespace User.Application.UseCases.Update.Commands;
 
 internal sealed class UpdateProfileUserUseCase(
+    IMetricsService metricsService,
     IHttpContextAccessor httpContextAccessor,
     IUnitOfWork unitOfWork,
     ILogger<UpdateProfileUserUseCase> logger
@@ -28,6 +31,7 @@ internal sealed class UpdateProfileUserUseCase(
         var userId = SessionHelper.GetUserId(httpContextAccessor.HttpContext);
         if (!userId.HasValue)
         {
+            metricsService.RecordTotalUpdateProfile(EMetricsStatus.ERROR);
             var error = new UserIsNotAuthorizedError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}",
@@ -43,6 +47,7 @@ internal sealed class UpdateProfileUserUseCase(
 
         if (!await unitOfWork.UsersProfileRepository.UpdateAsync(request, userId.Value, cancellationToken))
         {
+            metricsService.RecordTotalUpdateProfile(EMetricsStatus.ERROR);
             var error = new DatabaseError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] Failed to update user profile for user ID {UserId}, ErrorCode: {ErrorCode}",
@@ -50,6 +55,9 @@ internal sealed class UpdateProfileUserUseCase(
 
             return error;
         }
+
+        metricsService.RecordTotalUpdateProfile(EMetricsStatus.SUCCESS);
+
         stopwatch.Stop();
         var elapsedMilliseconds = stopwatch.ElapsedMilliseconds;
 
@@ -62,6 +70,7 @@ internal sealed class UpdateProfileUserUseCase(
     {
         if (string.IsNullOrWhiteSpace(request.Name))
         {
+            metricsService.RecordTotalUpdateProfile(EMetricsStatus.ERROR);
             var error = new NameIsRequiredError();
 
             logger.LogWarning("[{ClassName}] on [{ServiceName}] name is required, ErrorCode: {ErrorCode}",
@@ -72,6 +81,7 @@ internal sealed class UpdateProfileUserUseCase(
 
         if (request.Name.Length > UserConstants.MaxNameLength)
         {
+            metricsService.RecordTotalUpdateProfile(EMetricsStatus.ERROR);
             var error = new NameIsTooLongError(UserConstants.MaxNameLength);
 
             logger.LogWarning("[{ClassName}] on [{ServiceName}] name is too long, ErrorCode: {ErrorCode}",
@@ -82,6 +92,7 @@ internal sealed class UpdateProfileUserUseCase(
 
         if (!string.IsNullOrWhiteSpace(request.Bio) && request.Bio.Length > UserConstants.MaxBioLength)
         {
+            metricsService.RecordTotalUpdateProfile(EMetricsStatus.ERROR);
             var error = new BioIsTooLongError(UserConstants.MaxBioLength);
 
             logger.LogWarning("[{ClassName}] on [{ServiceName}] bio is too long, ErrorCode: {ErrorCode}",
@@ -92,6 +103,7 @@ internal sealed class UpdateProfileUserUseCase(
 
         if (!await unitOfWork.UsersProfileRepository.ExistsByUserIdAsync(userId, cancellationToken))
         {
+            metricsService.RecordTotalUpdateProfile(EMetricsStatus.ERROR);
             var error = new UserNotFoundError();
 
             logger.LogWarning("[{ClassName}] on [{ServiceName}] user not found, ErrorCode: {ErrorCode}",

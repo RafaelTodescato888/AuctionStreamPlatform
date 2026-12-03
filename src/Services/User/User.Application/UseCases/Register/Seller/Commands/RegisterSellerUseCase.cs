@@ -12,12 +12,14 @@ using User.Domain.Errors.Register;
 using User.Domain.Helpers;
 using User.Domain.Interfaces.Kafka.Producers.Register;
 using User.Domain.Interfaces.Services.Authentication.Register;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Register.Seller.Commands;
 
 namespace User.Application.UseCases.Register.Seller.Commands;
 
 internal sealed class RegisterSellerUseCase(
+    IMetricsService metricsService,
     IUnitOfWork unitOfWork,
     IPasswordHashService passwordHashService,
     IRegisterSellerProducer registerSellerProducer,
@@ -32,6 +34,7 @@ internal sealed class RegisterSellerUseCase(
         var validationError = await ValidateAsync(request, cancellationToken);
         if (validationError != null)
         {
+            metricsService.RecordTotalRegistration(ERole.SELLER, EMetricsStatus.ERROR);
             logger.LogError("Executed [{ClassName}] on [{ServiceName}] Validation failed: {Error}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, validationError.GetType().Name);
             return validationError;
         }
@@ -46,6 +49,7 @@ internal sealed class RegisterSellerUseCase(
             var userResponse = await unitOfWork.UsersProfileRepository.CreateAsync(request, ERole.SELLER, cancellationToken);
             if (userResponse == null)
             {
+                metricsService.RecordTotalRegistration(ERole.SELLER, EMetricsStatus.ERROR);
                 var error = new DatabaseError();
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to create user profile, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
                 return error;
@@ -54,6 +58,7 @@ internal sealed class RegisterSellerUseCase(
             var sellerApplicationId = await unitOfWork.SellersApplicationRepository.CreateAsync(userResponse.Id, cancellationToken);
             if (!sellerApplicationId.HasValue)
             {
+                metricsService.RecordTotalRegistration(ERole.SELLER, EMetricsStatus.ERROR);
                 var error = new DatabaseError();
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to create seller application, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
                 return error;
@@ -70,11 +75,14 @@ internal sealed class RegisterSellerUseCase(
             var producerResult = await registerSellerProducer.ProduceAsync(producerRequest, cancellationToken);
             if (producerResult.IsError())
             {
+                metricsService.RecordTotalRegistration(ERole.SELLER, EMetricsStatus.ERROR);
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to produce seller creation message, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, producerResult.GetError().HttpErrorCode);
                 return producerResult.GetError();
             }
 
             await transaction.CommitAsync(cancellationToken);
+
+            metricsService.RecordTotalRegistration(ERole.SELLER, EMetricsStatus.SUCCESS);
 
             stopwatch.Stop();
 

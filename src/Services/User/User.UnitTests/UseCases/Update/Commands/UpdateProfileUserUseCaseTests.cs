@@ -10,6 +10,7 @@ using User.Domain.Dto.Update.Request;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Common.Authentication;
 using User.Domain.Interfaces.Repositories.UserProfile;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 
 namespace User.UnitTests.UseCases.Update.Commands;
@@ -19,6 +20,7 @@ public class UpdateProfileUserUseCaseTests
     private readonly Mock<IHttpContextAccessor> _httpContextAccessorMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<IUsersProfileRepository> _usersProfileRepositoryMock = new();
+    private readonly Mock<IMetricsService> _metricsServiceMock = new();
     private readonly ILogger<UpdateProfileUserUseCase> _logger = NullLogger<UpdateProfileUserUseCase>.Instance;
 
     private readonly UpdateProfileUserUseCase _useCase;
@@ -30,6 +32,7 @@ public class UpdateProfileUserUseCaseTests
             .Returns(_usersProfileRepositoryMock.Object);
 
         _useCase = new UpdateProfileUserUseCase(
+            _metricsServiceMock.Object,
             _httpContextAccessorMock.Object,
             _unitOfWorkMock.Object,
             _logger

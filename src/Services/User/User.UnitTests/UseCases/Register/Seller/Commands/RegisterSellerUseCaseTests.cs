@@ -17,6 +17,7 @@ using User.Domain.Interfaces.Repositories.SellerApplication;
 using User.Domain.Interfaces.Repositories.User;
 using User.Domain.Interfaces.Repositories.UserProfile;
 using User.Domain.Interfaces.Services.Authentication.Register;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 
 namespace User.UnitTests.UseCases.Register.Seller.Commands;
@@ -31,6 +32,7 @@ public class RegisterSellerUseCaseTests
     private readonly Mock<ISellersApplicationRepository> _sellersApplicationRepositoryMock = new();
     private readonly Mock<IDbContextTransaction> _transactionMock = new();
     private readonly Mock<IRegisterSellerProducer> _registerSellerProducerMock = new();
+    private readonly Mock<IMetricsService> _metricsServiceMock = new();
     private readonly ILogger<RegisterSellerUseCase> _logger = NullLogger<RegisterSellerUseCase>.Instance;
 
     private readonly RegisterSellerUseCase _useCase;
@@ -71,6 +73,7 @@ public class RegisterSellerUseCaseTests
             .ReturnsAsync((OneOf<bool, BaseError>)true);
 
         _useCase = new RegisterSellerUseCase(
+            _metricsServiceMock.Object,
             _unitOfWorkMock.Object,
             _passwordHashServiceMock.Object,
             _registerSellerProducerMock.Object,

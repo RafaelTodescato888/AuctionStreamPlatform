@@ -6,16 +6,19 @@ using System.Diagnostics;
 using User.Domain.Constants.BusinessDomain;
 using User.Domain.Constants.Service;
 using User.Domain.Dto.Profile.Response;
+using User.Domain.Enums;
 using User.Domain.Errors.Common;
 using User.Domain.Errors.Common.Authentication;
 using User.Domain.Errors.Login;
 using User.Domain.Helpers;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Profile.Queries;
 
 namespace User.Application.UseCases.Profile.Queries;
 
 internal sealed class GetUserProfileUseCase(
+    IMetricsService metricsService,
     IHttpContextAccessor httpContextAccessor,
     IUnitOfWork unitOfWork,
     ILogger<GetUserProfileUseCase> logger
@@ -30,6 +33,8 @@ internal sealed class GetUserProfileUseCase(
 
         if (!userId.HasValue)
         {
+            metricsService.RecordTotalViewProfile(EMetricsStatus.ERROR);
+
             var error = new UserIsNotAuthorizedError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User is not authorized, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
@@ -39,6 +44,7 @@ internal sealed class GetUserProfileUseCase(
         var user = await unitOfWork.UsersProfileRepository.GetAsync(userId.Value, cancellationToken);
         if (user == null)
         {
+            metricsService.RecordTotalViewProfile(EMetricsStatus.ERROR);
             var error = new UserNotFoundError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} not found, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
@@ -48,6 +54,7 @@ internal sealed class GetUserProfileUseCase(
 
         if (UserConstants.BlockedUserStatuses.Contains(user.Status))
         {
+            metricsService.RecordTotalViewProfile(EMetricsStatus.ERROR);
             var error = new UserIsBannedError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} is banned, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
@@ -57,12 +64,15 @@ internal sealed class GetUserProfileUseCase(
 
         if (UserConstants.ByRevisionUserStatuses.Contains(user.Status))
         {
+            metricsService.RecordTotalViewProfile(EMetricsStatus.ERROR);
             var error = new UserIsOnRevisionError();
 
             logger.LogError("[{ClassName}] on [{ServiceName}] User with ID {UserId} is on revision, ErrorCode: {ErrorCode}", nameof(GetUserProfileUseCase), ServiceNameConstants.Name, userId.Value, error.HttpErrorCode);
 
             return error;
         }
+
+        metricsService.RecordTotalViewProfile(EMetricsStatus.SUCCESS);
 
         stopwatch.Stop();
         

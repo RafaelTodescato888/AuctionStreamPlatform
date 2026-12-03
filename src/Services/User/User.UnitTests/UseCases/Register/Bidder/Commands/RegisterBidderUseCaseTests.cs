@@ -18,6 +18,7 @@ using User.Domain.Interfaces.Repositories.User;
 using User.Domain.Interfaces.Repositories.UserProfile;
 using User.Domain.Interfaces.Services.Authentication.Login;
 using User.Domain.Interfaces.Services.Authentication.Register;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Register.Verification.Commands;
 
@@ -34,6 +35,7 @@ public class RegisterBidderUseCaseTests
     private readonly Mock<IUsersProfileRepository> _usersProfileRepositoryMock = new();
     private readonly Mock<IGenerateTokenService> _generateTokenService = new();
     private readonly Mock<IDbContextTransaction> _transactionMock = new();
+    private readonly Mock<IMetricsService> _metricsServiceMock = new();
     private readonly ILogger<RegisterBidderUseCase> _logger = NullLogger<RegisterBidderUseCase>.Instance;
 
     private readonly RegisterBidderUseCase _useCase;
@@ -68,6 +70,7 @@ public class RegisterBidderUseCaseTests
             .Returns(It.IsAny<string>());
 
         _useCase = new RegisterBidderUseCase(
+            _metricsServiceMock.Object,
             _unitOfWorkMock.Object,
             _passwordHashServiceMock.Object,
             _generateUserVerificationMock.Object,

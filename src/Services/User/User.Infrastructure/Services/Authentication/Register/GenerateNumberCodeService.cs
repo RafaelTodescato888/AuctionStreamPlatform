@@ -6,7 +6,7 @@ using User.Domain.Interfaces.Services.Authentication.Register;
 
 namespace User.Infrastructure.Services.Authentication.Register;
 
-public class GenerateNumberCodeService : IGenerateNumberCodeService
+internal sealed class GenerateNumberCodeService : IGenerateNumberCodeService
 {
     public OneOf<string, BaseError> GenerateNumberCodeAsync(int numberSize = 6)
     {

@@ -15,6 +15,7 @@ using User.Domain.Helpers;
 using User.Domain.Interfaces.Kafka.Producers.Register;
 using User.Domain.Interfaces.Services.Authentication.Login;
 using User.Domain.Interfaces.Services.Authentication.Register;
+using User.Domain.Interfaces.Services.Metrics;
 using User.Domain.Interfaces.UoW;
 using User.Domain.Interfaces.UseCase.Register.Bidder.Commands;
 using User.Domain.Interfaces.UseCase.Register.Verification.Commands;
@@ -22,6 +23,7 @@ using User.Domain.Interfaces.UseCase.Register.Verification.Commands;
 namespace User.Application.UseCases.Register.Bidder.Commands;
 
 internal sealed class RegisterBidderUseCase(
+    IMetricsService metricsService,
     IUnitOfWork unitOfWork,
     IPasswordHashService passwordHashService,
     IGenerateUserVerificationUseCase generateUserVerificationUseCase,
@@ -38,6 +40,8 @@ internal sealed class RegisterBidderUseCase(
         var validationError = await ValidateAsync(request, cancellationToken);
         if (validationError != null)
         {
+            metricsService.RecordTotalRegistration(ERole.BIDDER, EMetricsStatus.ERROR);
+
             logger.LogError("Executed [{ClassName}] on [{ServiceName}] Validation failed: {Error}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, validationError.GetType().Name);
             return validationError;
         }
@@ -52,6 +56,7 @@ internal sealed class RegisterBidderUseCase(
             var userCreationResponse = await unitOfWork.UsersProfileRepository.CreateAsync(request, cancellationToken: cancellationToken);
             if (userCreationResponse == null)
             {
+                metricsService.RecordTotalRegistration(ERole.BIDDER, EMetricsStatus.ERROR);
                 var error = new DatabaseError();
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to create user profile, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, error.HttpErrorCode);
                 return new DatabaseError();
@@ -60,6 +65,7 @@ internal sealed class RegisterBidderUseCase(
             var verificationResult = await generateUserVerificationUseCase.GenerateUserVerificationAsync(userCreationResponse.Id, cancellationToken);
             if (verificationResult.IsError())
             {
+                metricsService.RecordTotalRegistration(ERole.BIDDER, EMetricsStatus.ERROR);
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to generate user code verification, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, verificationResult.GetError().HttpErrorCode);
                 return verificationResult.GetError();
             }
@@ -72,12 +78,15 @@ internal sealed class RegisterBidderUseCase(
 
             if (producerResult.IsError())
             {
+                metricsService.RecordTotalRegistration(ERole.BIDDER, EMetricsStatus.ERROR);
                 logger.LogError("Executed [{ClassName}] on [{ServiceName}] Failed to produce bidder creation message, ErrorCode {ErrorCode}", nameof(RegisterSellerUseCase), ServiceNameConstants.Name, producerResult.GetError().HttpErrorCode);
 
                 return producerResult.GetError();
             }
 
             await transaction.CommitAsync(cancellationToken);
+
+            metricsService.RecordTotalRegistration(ERole.BIDDER, EMetricsStatus.SUCCESS);
 
             stopwatch.Stop();
 
