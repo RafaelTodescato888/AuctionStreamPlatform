@@ -11,9 +11,8 @@ public static class JwtBearerConfigurationExtensions
 {
     public static IServiceCollection AddJwtCustomConfiguration(this IServiceCollection services, IConfiguration configuration)
     {
-        var jwtSecret = Environment.GetEnvironmentVariable("TOKEN_JWTSECRET") ??
-                configuration["TOKEN_JWTSECRET"] ??
-                throw new ArgumentNullException("Could not find the TOKEN_JWTSECRET environment variable");
+        var jwtSecret = configuration.GetValue<string>("TokenGenerationConfig:JwtSecret") ??
+                throw new ArgumentNullException("Could not find the JwtSecret configuration");
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>

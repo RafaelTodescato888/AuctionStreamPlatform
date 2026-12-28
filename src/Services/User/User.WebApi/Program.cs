@@ -1,12 +1,16 @@
+using CrossCutting.EF.Common.Extensions;
 using CrossCutting.Extensions;
 using CrossCutting.Log.Common.Extensions;
 using User.Application.Extensions.UseCases;
 using User.Domain.Constants.Service;
 using User.Domain.Extensions;
+using User.Infrastructure.Context;
 using User.Infrastructure.Extensions;
 using User.WebApi.Extensions.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Configuration.AddSharedJson(builder.Environment.ContentRootPath);
 
 builder.Services.AddHttpContextAccessor();
 
@@ -44,7 +48,7 @@ if (app.Environment.IsDevelopment())
 
 if (!app.Environment.IsEnvironment("Testing"))
 {
-    app.Services.ConfigureMigrations();
+    app.Services.ConfigureMigrations<UserContext>();
 }
 
 app.UseAuthentication();

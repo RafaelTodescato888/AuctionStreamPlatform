@@ -1,15 +1,15 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using User.Infrastructure.Context;
 
-namespace User.Infrastructure.Extensions;
+namespace CrossCutting.EF.Common.Extensions;
 
 public static class ConfigureMigrationExtensions
 {
-    public static void ConfigureMigrations(this IServiceProvider serviceProvider)
+    public static void ConfigureMigrations<TContext>(this IServiceProvider serviceProvider)
+        where TContext : DbContext
     {
         using var serviceScope = serviceProvider.GetRequiredService<IServiceScopeFactory>().CreateScope();
-        using var context = serviceScope.ServiceProvider.GetService<UserContext>();
+        using var context = serviceScope.ServiceProvider.GetService<TContext>();
 
         context?.Database.Migrate();
     }

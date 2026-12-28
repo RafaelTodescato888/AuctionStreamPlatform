@@ -1,4 +1,4 @@
-﻿using CrossCutting.Entities;
+﻿using CrossCutting.EF.Common.Entities;
 using User.Domain.Enums;
 
 namespace User.Domain.Entities;

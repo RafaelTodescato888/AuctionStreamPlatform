@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Libraries\CrossCutting.EF.Common\CrossCutting.EF.Common.csproj" />
     <ProjectReference Include="..\..\..\Libraries\CrossCutting\CrossCutting.csproj" />
   </ItemGroup>
 
