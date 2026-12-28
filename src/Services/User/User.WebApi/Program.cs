@@ -1,8 +1,8 @@
 using CrossCutting.Extensions;
 using CrossCutting.Log.Common.Extensions;
 using User.Application.Extensions.UseCases;
-using User.Domain.Constants.Configuration;
 using User.Domain.Constants.Service;
+using User.Domain.Extensions;
 using User.Infrastructure.Extensions;
 using User.WebApi.Extensions.Endpoints;
 
@@ -10,10 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor();
 
-builder.Services.Configure<TokenGenerationConfig>(builder.Configuration.GetSection(nameof(TokenGenerationConfig)));
-builder.Services.Configure<AdminCredentialsConfig>(builder.Configuration.GetSection(nameof(AdminCredentialsConfig)));
-builder.Services.Configure<LoginAttemptsConfig>(builder.Configuration.GetSection(nameof(LoginAttemptsConfig)));
-builder.Services.Configure<UserVerificationsConfig>(builder.Configuration.GetSection(nameof(UserVerificationsConfig)));
+builder.Services.AddConfigurations(builder.Configuration);
 
 builder.Services.AddOpenApi();
 
