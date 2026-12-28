@@ -27,6 +27,20 @@ services:
     volumes:
       - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
       - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
+  notification.webapi:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - NOTIFICATION_CONTEXT_DATA_SOURCE=${NOTIFICATION_CONTEXT_DATA_SOURCE}
+      - NOTIFICATION_API_PORT=${NOTIFICATION_API_PORT}
+      - DEFAULT_HTTP_PORT=${DEFAULT_HTTP_PORT}
+      - LOKI_SERVICE_URL=${LOKI_SERVICE_URL}
+      - OPEN_TELEMETRY_URL=${OPEN_TELEMETRY_URL}
+      - TOKEN_JWTSECRET=${TOKEN_JWTSECRET}
+    ports:
+      - "${NOTIFICATION_API_PORT}:${DEFAULT_HTTP_PORT}"
+    volumes:
+      - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
+      - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
   db:
     environment:
       - POSTGRES_USER=${POSTGRES_USER}
