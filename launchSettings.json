@@ -8,6 +8,9 @@
       "serviceActions": {
         "gateway.webapi": "StartDebugging",
         "user.webapi": "StartDebugging"
+      },
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
       }
     }
   }
