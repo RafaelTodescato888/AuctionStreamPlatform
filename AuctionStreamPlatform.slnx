@@ -7,6 +7,7 @@
     <Project Path="src/Gateway/Gateway.WebApi/Gateway.WebApi.csproj" />
   </Folder>
   <Folder Name="/src/Libraries/">
+    <Project Path="src/Libraries/CrossCutting.EF.Common/CrossCutting.EF.Common.csproj" Id="7cb4843a-0095-4f76-aaee-d74ab8f7e7bf" />
     <Project Path="src/Libraries/CrossCutting.Kafka.Common/CrossCutting.Kafka.Common.csproj" />
     <Project Path="src/Libraries/CrossCutting.Log.Common/CrossCutting.Log.Common.csproj" />
     <Project Path="src/Libraries/CrossCutting/CrossCutting.csproj" />
@@ -25,6 +26,9 @@
     <Project Path="src/Services/User/User.IntegrationTests/User.IntegrationTests.csproj" Id="e48a0955-be03-4df7-b427-45577f2b8970" />
     <Project Path="src/Services/User/User.UnitTests/User.UnitTests.csproj" Id="17e5f713-67c3-4f0c-a391-7df9630a5670" />
     <Project Path="src/Services/User/User.WebApi/User.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <File Path="shared-appsettings.json" />
   </Folder>
   <Project Path="docker-compose.dcproj">
     <Build />

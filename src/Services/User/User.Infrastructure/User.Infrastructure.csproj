@@ -8,14 +8,13 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.9" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.6" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.6" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.9" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.17.0" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Libraries\CrossCutting.EF.Common\CrossCutting.EF.Common.csproj" />
     <ProjectReference Include="..\..\..\Libraries\CrossCutting.Kafka.Common\CrossCutting.Kafka.Common.csproj" />
     <ProjectReference Include="..\..\..\Libraries\CrossCutting.Log.Common\CrossCutting.Log.Common.csproj" />
     <ProjectReference Include="..\User.Domain\User.Domain.csproj" />

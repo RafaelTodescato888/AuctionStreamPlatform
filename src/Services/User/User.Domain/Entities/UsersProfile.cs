@@ -1,4 +1,4 @@
-﻿using CrossCutting.Entities;
+﻿using CrossCutting.EF.Common.Entities;
 using System.ComponentModel.DataAnnotations.Schema;
 using User.Domain.Constants.Configuration;
 using User.Domain.Dto.Register.Request;

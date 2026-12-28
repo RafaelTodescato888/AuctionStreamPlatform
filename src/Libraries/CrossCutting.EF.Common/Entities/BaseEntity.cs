@@ -1,4 +1,4 @@
-﻿namespace CrossCutting.Entities;
+﻿namespace CrossCutting.EF.Common.Entities;
 
 public abstract class BaseEntity
 {

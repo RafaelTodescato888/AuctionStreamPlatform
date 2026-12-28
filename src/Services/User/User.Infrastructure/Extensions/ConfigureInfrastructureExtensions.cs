@@ -1,5 +1,4 @@
-﻿using CrossCutting.Kafka.Common.Consumers.Extensions;
-using CrossCutting.Kafka.Common.Consumers.Options;
+﻿using CrossCutting.Kafka.Common.Consumers.Options;
 using CrossCutting.Kafka.Common.Producers.Extensions;
 using CrossCutting.Kafka.Common.Producers.Options;
 using Microsoft.AspNetCore.Builder;
@@ -8,7 +7,6 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using User.Domain.Constants.RateLimitStrategy;
 using User.Domain.Interfaces.Kafka.Producers.Register;
