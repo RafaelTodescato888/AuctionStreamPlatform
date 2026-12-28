@@ -15,6 +15,14 @@ services:
       dockerfile: src/Services/User/User.WebApi/Dockerfile
     networks:
       - server
+  notification.webapi:
+    container_name: notification.webapi
+    image: ${DOCKER_REGISTRY-}notificationwebapi
+    build:
+      context: .
+      dockerfile: src/Services/Notification/Notification.WebApi/Dockerfile
+    networks:
+      - server
   db:
     container_name: db
     image: postgres:18.3

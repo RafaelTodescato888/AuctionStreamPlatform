@@ -11,6 +11,10 @@ public static class JwtBearerConfigurationExtensions
 {
     public static IServiceCollection AddJwtCustomConfiguration(this IServiceCollection services, IConfiguration configuration)
     {
+        var jwtSecret = Environment.GetEnvironmentVariable("TOKEN_JWTSECRET") ??
+                configuration["TOKEN_JWTSECRET"] ??
+                throw new ArgumentNullException("Could not find the TOKEN_JWTSECRET environment variable");
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
@@ -21,7 +25,7 @@ public static class JwtBearerConfigurationExtensions
                         ValidateIssuer = false,
                         ValidateAudience = false,
                         IssuerSigningKey = new SymmetricSecurityKey(
-                            Encoding.UTF8.GetBytes(configuration.GetValue<string>("TokenGenerationConfig:JwtSecret")!)
+                            Encoding.UTF8.GetBytes(jwtSecret)
                         ),
                         RoleClaimType = ClaimTypes.Role
                     };

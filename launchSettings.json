@@ -4,10 +4,33 @@
       "commandName": "DockerCompose",
       "commandVersion": "1.0",
       "composeLaunchAction": "None",
-      "composeLaunchServiceName": "gateway.api",
+      "composeLaunchServiceName": "gateway.webapi",
       "serviceActions": {
         "gateway.webapi": "StartDebugging",
-        "user.webapi": "StartDebugging"
+        "user.webapi": "StartWithoutDebugging",
+        "notification.webapi": "StartWithoutDebugging"
+      }
+    },
+    "UserWebApi": {
+      "commandName": "DockerCompose",
+      "commandVersion": "1.0",
+      "composeLaunchAction": "None",
+      "composeLaunchServiceName": "user.webapi",
+      "serviceActions": {
+        "gateway.webapi": "StartWithoutDebugging",
+        "user.webapi": "StartDebugging",
+        "notification.webapi": "StartWithoutDebugging"
+      }
+    },
+    "NotificationWebApi": {
+      "commandName": "DockerCompose",
+      "commandVersion": "1.0",
+      "composeLaunchAction": "None",
+      "composeLaunchServiceName": "notification.webapi",
+      "serviceActions": {
+        "gateway.webapi": "StartWithoutDebugging",
+        "user.webapi": "StartWithoutDebugging",
+        "notification.webapi": "StartDebugging"
       }
     }
   }

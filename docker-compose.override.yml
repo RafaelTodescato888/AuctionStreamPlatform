@@ -4,7 +4,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
       - GATEWAY_API_PORT=${GATEWAY_API_PORT}
       - DEFAULT_HTTP_PORT=${DEFAULT_HTTP_PORT}
-      - TokenGenerationConfig__JwtSecret=${TokenGenerationConfig__JwtSecret}
+      - TOKEN_JWTSECRET=${TOKEN_JWTSECRET}
     ports:
       - "${GATEWAY_API_PORT}:${DEFAULT_HTTP_PORT}"
     volumes:
@@ -19,26 +19,25 @@ services:
       - REDIS_DATA_SOURCE=${REDIS_DATA_SOURCE}
       - USER_API_PORT=${USER_API_PORT}
       - DEFAULT_HTTP_PORT=${DEFAULT_HTTP_PORT}
-      - TokenGenerationConfig__MaxBytes=${TokenGenerationConfig__MaxBytes}
-      - TokenGenerationConfig__LanesNumber=${TokenGenerationConfig__LanesNumber}
-      - TokenGenerationConfig__MemorySize=${TokenGenerationConfig__MemorySize}
-      - TokenGenerationConfig__Iterations=${TokenGenerationConfig__Iterations}
-      - TokenGenerationConfig__Hash=${TokenGenerationConfig__Hash}
-      - TokenGenerationConfig__JwtSecret=${TokenGenerationConfig__JwtSecret}
-      - TokenGenerationConfig__DefaultExpiration=${TokenGenerationConfig__DefaultExpiration}
-      - AdminCredentialsConfig__Name=${AdminCredentialsConfig__Name}
-      - AdminCredentialsConfig__Email=${AdminCredentialsConfig__Email}
-      - AdminCredentialsConfig__Document=${AdminCredentialsConfig__Document}
-      - AdminCredentialsConfig__Password=${AdminCredentialsConfig__Password}
-      - LoginAttemptsConfig__MaxFailedLoginAttempts=${LoginAttemptsConfig__MaxFailedLoginAttempts}
-      - UserVerificationsConfig__MaxEmailConfirmationAttempts=${UserVerificationsConfig__MaxEmailConfirmationAttempts}
-      - Kafka__Consumer__Config__BootstrapServers=kafka:9092
-      - Kafka__Producer__Config__BootstrapServers=kafka:9092
-      - Kafka__Consumer__Config__AllowAutoCreateTopics=true
       - LOKI_SERVICE_URL=${LOKI_SERVICE_URL}
       - OPEN_TELEMETRY_URL=${OPEN_TELEMETRY_URL}
+      - TOKEN_JWTSECRET=${TOKEN_JWTSECRET}
     ports:
       - "${USER_API_PORT}:${DEFAULT_HTTP_PORT}"
+    volumes:
+      - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
+      - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
+  notification.webapi:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - NOTIFICATION_CONTEXT_DATA_SOURCE=${NOTIFICATION_CONTEXT_DATA_SOURCE}
+      - NOTIFICATION_API_PORT=${NOTIFICATION_API_PORT}
+      - DEFAULT_HTTP_PORT=${DEFAULT_HTTP_PORT}
+      - LOKI_SERVICE_URL=${LOKI_SERVICE_URL}
+      - OPEN_TELEMETRY_URL=${OPEN_TELEMETRY_URL}
+      - TOKEN_JWTSECRET=${TOKEN_JWTSECRET}
+    ports:
+      - "${NOTIFICATION_API_PORT}:${DEFAULT_HTTP_PORT}"
     volumes:
       - ${APPDATA}/Microsoft/UserSecrets:/home/app/.microsoft/usersecrets:ro
       - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
@@ -74,24 +73,24 @@ services:
       - "${KAFKA_DEFAULT_EXTERNAL_PORT}:${KAFKA_DEFAULT_EXTERNAL_PORT}"
   prometheus:
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
       - "${PROMETHEUS_DEFAULT_PORT}:${PROMETHEUS_DEFAULT_PORT}"
   loki:
     command: -config.file=/etc/loki/loki-config.yml
     volumes:
-      - ./loki/loki-config.yml:/etc/loki/loki-config.yml
+      - ./config/loki/loki-config.yml:/etc/loki/loki-config.yml
     ports:
       - "${LOKI_DEFAULT_PORT}:${LOKI_DEFAULT_PORT}"
   promtail:
     volumes:
-      - ./promtail/promtail-config.yml:/etc/promtail/config.yml
+      - ./config/promtail/promtail-config.yml:/etc/promtail/config.yml
       - /var/log:/var/log
     command: -config.file=/etc/promtail/config.yml
   tempo:
     command: [ "-config.file=/etc/tempo.yml" ]
     volumes:
-      - ./tempo/tempo.yml:/etc/tempo.yml
+      - ./config/tempo/tempo.yml:/etc/tempo.yml
     ports:
       - "${TEMPO_GRPC_DEFAULT_PORT}:${TEMPO_GRPC_DEFAULT_PORT}"
       - "${TEMPO_HTTP_DEFAULT_PORT}:${TEMPO_HTTP_DEFAULT_PORT}"
