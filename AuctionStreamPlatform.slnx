@@ -12,6 +12,12 @@
     <Project Path="src/Libraries/CrossCutting/CrossCutting.csproj" />
   </Folder>
   <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Notification/">
+    <Project Path="src/Services/Notification/Notification.Application/Notification.Application.csproj" Id="83bd5741-46a1-4065-8015-fbeedac2efe6" />
+    <Project Path="src/Services/Notification/Notification.Domain/Notification.Domain.csproj" Id="6b0a3492-d250-4fb2-a80a-467bcea839e2" />
+    <Project Path="src/Services/Notification/Notification.Infrastructure/Notification.Infrastructure.csproj" Id="81b22cca-d812-4a40-9284-fe48dddb708a" />
+    <Project Path="src/Services/Notification/Notification.WebApi/Notification.WebApi.csproj" Id="e86cdf8b-94c3-4a19-b96c-8f54d9658683" />
+  </Folder>
   <Folder Name="/src/Services/User/">
     <Project Path="src/Services/User/User.Application/User.Application.csproj" Id="fad0e5dc-eebd-4a99-ae4f-63fdf12f19d9" />
     <Project Path="src/Services/User/User.Domain/User.Domain.csproj" />
